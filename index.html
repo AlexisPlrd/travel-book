@@ -76,6 +76,15 @@ nav button:not(.active) span{display:none}
 /* ========== Cartes voyage / héros ========== */
 .hero{position:relative;overflow:hidden;border-radius:25px;padding:22px;min-height:130px;margin:12px 0;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid #ffffff22;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   background:radial-gradient(ellipse at 92% 10%,#ee936c 0%,transparent 55%),radial-gradient(ellipse at 12% 90%,#a65bc7 0%,transparent 65%),#34305e;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.heroStage{overflow:hidden;margin:12px 0;border-radius:25px;touch-action:pan-y}
+.heroTrack{display:flex;gap:12px;width:100%;transform:translateX(calc(-100% - 12px));will-change:transform}
+.heroTrack .hero{flex:0 0 100%;margin:0;min-height:176px}
+.hero.ghost{background:transparent;border-color:transparent}
+.hero .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,#000a 0%,#0003 55%,#0000 100%)}
+.hero:not(.hasph) .shade{display:none}
+.heroImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.heroImg.in{opacity:1}
+.hero small,.hero .display{position:relative;z-index:1}
 .hero.h1{background:radial-gradient(ellipse at 95% 0%,#f08fae,transparent 58%),radial-gradient(ellipse at 5% 95%,#3f5bd6,transparent 66%),#1b2147}
 .hero.h2{background:radial-gradient(ellipse at 92% 8%,#7fd6c2,transparent 56%),radial-gradient(ellipse at 8% 92%,#5b6fd6,transparent 66%),#1f2d4f}
 .hero.holding{transform:scale(.982)}
@@ -117,14 +126,13 @@ body:not(.light) .statusbar .active{color:#20182e}
 .star{color:var(--star);display:inline-flex}
 .check{padding:9px;background:transparent;color:var(--muted)}
 .catWrap{position:relative;flex:none}
-.catIcon{position:relative;overflow:hidden;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#15151d;
+.catIcon{position:relative;overflow:hidden;width:54px;height:54px;border-radius:17px;display:grid;place-items:center;color:#15151d;
   background:linear-gradient(145deg,var(--a) 0%,color-mix(in srgb,var(--a) 80%,var(--b)) 65%,var(--b) 100%);
   border:1px solid color-mix(in srgb,var(--b) 40%,transparent);box-shadow:inset 0 1px 2px #ffffff90,inset 0 -3px 8px #0002}
 .catIcon svg{color:#15151d}
 .catSub{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#15151d;
   background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 0 0 2px var(--bg)}
 .catSub svg{width:11px;height:11px}
-.catIcon.big{width:54px;height:54px;border-radius:17px}
 .catIcon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
 .catIcon img.in{opacity:1}
 .catWrap:has(img.in) .catIcon svg{opacity:0}
@@ -186,7 +194,7 @@ dialog .sheet .meta:first-child{border-top:0}
 </head>
 <body>
 <header>
-  <div class="row spread"><small>TRAVEL BOOK / V1.7</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
+  <div class="row spread"><small>TRAVEL BOOK / V1.8</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
   <div class="row spread titlebar"><h1 id="title" role="button" tabindex="0" data-a="nav" data-v="Voyages">Mes voyages</h1><button id="stay" data-a="stay" hidden>Infos du séjour</button></div>
 </header>
 <main><div id="view"></div></main>
@@ -199,13 +207,13 @@ dialog .sheet .meta:first-child{border-top:0}
 <script>
 'use strict';
 /* ==========================================================================
-   Travel Book V1.7
+   Travel Book V1.8
    - Les données (voyages, lieux, hôtels, vols) vivent uniquement sur l'appareil
      (localStorage, clé travelbook-v1) et dans les sauvegardes JSON. Rien de
      personnel n'est écrit dans ce fichier.
    ========================================================================== */
 
-const VERSION='V1.7', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
+const VERSION='V1.8', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
 const SLOTS=['Matin','Après-midi','Soir','Libre'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -355,7 +363,7 @@ function item(p){
   const c=catOf(p.category);
   const sub=p.category2?`<span class="catSub" style="${catVars(p.category2)}">${ico(catOf(p.category2).i,11)}</span>`:'';
   const ph=photoOf(p),badge=p.wiki?`<span class="catSub catBadge" style="${catVars(p.category)}">${ico(c.i,11)}</span>`:'';
-  return `<article class="item ${p.done?'done':''}"><div class="catWrap"><div class="catIcon${p.wiki?' big':''}" ${p.wiki?`data-wiki="${esc(p.wiki)}"`:''} style="${catVars(p.category)}">${ph?imgTag(ph.s):''}${ico(c.i)}</div>${badge}${sub}</div>
+  return `<article class="item ${p.done?'done':''}"><div class="catWrap"><div class="catIcon${p.wiki?' big':''}" ${p.wiki?`data-wiki="${esc(p.wiki)}"`:''} style="${catVars(p.category)}">${ph?imgTag(ph.s):''}${ico(c.i,24)}</div>${badge}${sub}</div>
   <div class="info" role="button" tabindex="0" data-a="detail" data-id="${esc(p.id)}"><h3>${esc(p.name)}${p.must?` <span class="star" aria-label="Incontournable">${ico('star',14)}</span>`:''}</h3><small>${esc(description(p))}</small><small class="zone">${esc(p.zone||'')}${position&&dist(p)<100?' · '+dist(p).toFixed(1)+' km':''}</small></div>
   <button class="check" data-a="done" data-id="${esc(p.id)}" aria-label="${p.done?'Annuler la visite':'Marquer visité'}">${ico(p.done?'check':'circle')}</button></article>`;
 }
@@ -373,6 +381,7 @@ const photoOf=p=>{const e=p.wiki&&photoCache[p.wiki];return e&&e.s?e:null};
 const bigThumb=s=>s.replace(/\/\d+px-/,'/960px-');
 const imgTag=(src,cls='')=>`<img class="${cls}" src="${esc(src)}" crossorigin="anonymous" alt="" decoding="async" onload="this.classList.add('in')" onerror="this.remove()">`;
 function patchPhotos(){
+  document.querySelectorAll('.hero[data-wiki]').forEach(el=>{if(el.querySelector('.heroImg'))return;const e=photoCache[el.dataset.wiki];if(e&&e.s)el.insertAdjacentHTML('afterbegin',imgTag(bigThumb(e.s),'heroImg'))});
   document.querySelectorAll('.catIcon[data-wiki]').forEach(el=>{if(el.querySelector('img'))return;const e=photoCache[el.dataset.wiki];if(e&&e.s)el.insertAdjacentHTML('afterbegin',imgTag(e.s))});
 }
 async function fetchPhoto(w){
@@ -389,7 +398,7 @@ let warming=false;
 async function warmPhotos(){
   if(warming||!navigator.onLine)return;const t=trip();if(!t)return;
   const ttl=e=>e&&(e.s?30:7)*864e5>Date.now()-e.t;
-  const todo=[...new Set(t.places.map(p=>p.wiki).filter(w=>w&&!ttl(photoCache[w])))];
+  const todo=[...new Set([...t.places.map(p=>p.wiki),...Object.values(t.dayPhotos||{})].filter(w=>w&&!ttl(photoCache[w])))];
   if(!todo.length)return;warming=true;
   try{
     for(let i=0;i<todo.length;i+=4){
@@ -398,6 +407,55 @@ async function warmPhotos(){
     }
   }finally{warming=false}
 }
+
+/* ---------- Héros du jour : photo + carrousel qui suit le doigt ---------- */
+function dayWiki(t,d){
+  if(t.dayPhotos?.[d])return t.dayPhotos[d];
+  const l=t.places.filter(p=>(p.day||'none')===d&&p.wiki);
+  return (l.find(p=>p.must)||l[0])?.wiki||'';
+}
+function heroCard(t,ds,d,cur,line){
+  const lab=t.labels?.[d]||(d==='none'?'À explorer':'Programme');
+  const w=dayWiki(t,d),e=w&&photoCache[w];
+  const img=e&&e.s?`${imgTag(bigThumb(e.s),'heroImg')}<i class="shade"></i>`:'<i class="shade"></i>';
+  const n=ds.indexOf(d);
+  return `<div class="hero h${tripIndex(t)%3}${cur?' cur':''}${w?' hasph':''}" ${w?`data-wiki="${esc(w)}"`:''}>${img}<small>${d==='none'?'LIBRE':'JOUR '+String(n+1).padStart(2,'0')+' · '+esc(fmt(d))}</small><div class="display daytitle">${esc(lab)}</div>${cur&&line?`<small>${esc(line.trim())}</small>`:''}</div>`;
+}
+function heroStage(t,ds,line){
+  const all=[...ds,'none'],i=all.indexOf(programDay);
+  const side=d=>d?heroCard(t,ds,d,false,''):'<div class="hero ghost"></div>';
+  return `<div class="heroStage"><div class="heroTrack">${side(all[i-1])}${heroCard(t,ds,programDay,true,line)}${side(all[i+1])}</div></div>`;
+}
+(()=>{
+  let st=null;const GAP=12;
+  const W=()=>document.querySelector('.heroStage')?.clientWidth||0;
+  const base=()=>-(W()+GAP);
+  document.addEventListener('pointerdown',e=>{
+    const sg=e.target.closest('.heroStage');if(!sg||e.target.closest('button')||tab!=='Programme')return;
+    st={x:e.clientX,y:e.clientY,t:performance.now(),drag:false,id:e.pointerId,tr:sg.querySelector('.heroTrack')};
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!st||e.pointerId!==st.id)return;
+    const dx=e.clientX-st.x,dy=e.clientY-st.y;
+    if(!st.drag){
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2){st.drag=true;st.tr.style.transition='none';try{st.tr.setPointerCapture(e.pointerId)}catch{}}
+      else return;
+    }
+    const all=[...days(trip()),'none'],i=all.indexOf(programDay);
+    let m=dx;if((dx>0&&!all[i-1])||(dx<0&&!all[i+1]))m=dx*.28;
+    st.m=m;st.tr.style.transform=`translateX(${base()+m}px)`;
+  });
+  const end=e=>{
+    if(!st||e.pointerId!==st.id)return;const s=st;st=null;
+    if(!s.drag)return;
+    const all=[...days(trip()),'none'],i=all.indexOf(programDay),m=s.m||0,w=W(),v=m/Math.max(1,performance.now()-s.t);
+    const dir=(m<0&&all[i+1]&&(m<-w*.25||v<-.45))?1:(m>0&&all[i-1]&&(m>w*.25||v>.45))?-1:0;
+    s.tr.style.transition='transform .34s cubic-bezier(.2,.8,.2,1)';
+    s.tr.style.transform=`translateX(${base()-dir*(w+GAP)}px)`;
+    if(dir){setTimeout(()=>{programDay=all[i+dir];render();document.querySelector('.calendar .active')?.scrollIntoView({block:'nearest',inline:'center'})},300)}
+  };
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+})();
 
 /* ---------- Carte (Leaflet) ---------- */
 /* CARTO exige désormais une clé gratuite. Sans clé : tuiles OpenStreetMap (assombries par un filtre en mode sombre). */
@@ -489,7 +547,7 @@ function render(){
     const body=SLOTS.map(slot=>{const l=t.places.filter(p=>(programDay==='none'?!p.day:p.day===programDay)&&(p.slot||'Libre')===slot&&statusMatch(p));return l.length?`<div class="section">${slot}</div>${grouped(l)}`:''}).join('');
     v.innerHTML=`<small>${esc(dates(t))}</small>
     <div class="chips calendar">${ds.map(d=>`<button class="${d===programDay?'active':''}" data-a="pday" data-d="${d}"><small>${esc(fmt(d).split(' ')[0])}</small><b>${d.slice(-2)}</b></button>`).join('')}<button class="${programDay==='none'?'active':''}" data-a="pday" data-d="none">Bonus</button></div>
-    <div class="hero h${tripIndex(t)%3}"><small>${programDay==='none'?'LIBRE':'JOUR '+String(ds.indexOf(programDay)+1).padStart(2,'0')+' · '+esc(fmt(programDay))}</small><div class="display daytitle">${esc(title)}</div>${line?`<small>${esc(line.trim())}</small>`:''}</div>
+    ${heroStage(t,ds,line)}
     ${statusBar()}${body||'<p class="empty">Aucune adresse prévue.</p>'}`;
     return;
   }
@@ -619,6 +677,7 @@ function mergeData(cur,inc){
     const old=cur.trips.find(x=>x.id===t.id);
     if(!old){cur.trips.push(t);added+=t.places.length;continue}
     if(t.info&&!old.info){old.info=t.info;completed++}
+    if(t.dayPhotos){old.dayPhotos=old.dayPhotos||{};for(const [d,w] of Object.entries(t.dayPhotos))if(!old.dayPhotos[d]){old.dayPhotos[d]=w;completed++}}
     old.labels=old.labels||{};for(const [d,l] of Object.entries(t.labels||{}))if(!old.labels[d]){old.labels[d]=l;completed++}
     for(const p of t.places){
       const m=old.places.find(x=>x.id===p.id||(x.name.trim().toLowerCase()===p.name.trim().toLowerCase()&&Math.abs(x.lat-p.lat)<.001&&Math.abs(x.lon-p.lon)<.001));
@@ -712,19 +771,14 @@ $('#fRestore').onchange=e=>restoreFile(e.target);
 function chooseDay(d){
   const t=trip(),ds=[...days(t),'none'],dir=ds.indexOf(d)>=ds.indexOf(programDay)?1:-1;
   programDay=d;render();
-  const h=document.querySelector('.hero');
+  const h=document.querySelector('.hero.cur');
   if(h&&!matchMedia('(prefers-reduced-motion: reduce)').matches)h.animate([{transform:`translateX(${dir*24}px)`,opacity:.65},{transform:'translateX(-3px)',opacity:1},{transform:'translateX(0)'}],{duration:330,easing:'ease-out'});
   document.querySelector('.calendar .active')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-let touchStart=null;
-document.addEventListener('touchstart',e=>{touchStart=(tab==='Programme'&&e.target.closest('.hero')&&!e.target.closest('button'))?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
-document.addEventListener('touchend',e=>{
-  if(!touchStart)return;const dx=e.changedTouches[0].clientX-touchStart[0],dy=e.changedTouches[0].clientY-touchStart[1];touchStart=null;
-  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){const ds=[...days(trip()),'none'],i=ds.indexOf(programDay)+(dx<0?1:-1);if(ds[i])chooseDay(ds[i])}
-},{passive:true});
+
 let hold=null,origin=null,holdEl=null;
 document.addEventListener('pointerdown',e=>{
-  const h=e.target.closest('.hero');
+  const h=e.target.closest('.hero.cur');
   if(tab!=='Programme'||!h||h.classList.contains('tripcard')||!movable(trip()).includes(programDay))return;
   origin=[e.clientX,e.clientY];holdEl=h;setTimeout(()=>origin&&h.classList.add('holding'),150);
   hold=setTimeout(()=>{hold=null;h.classList.remove('holding');reorderDay()},650);
