@@ -76,7 +76,7 @@ nav button:not(.active) span{display:none}
 /* ========== Cartes voyage / héros ========== */
 .hero{position:relative;overflow:hidden;border-radius:25px;padding:22px;min-height:130px;margin:12px 0;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid #ffffff22;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   background:radial-gradient(ellipse at 92% 10%,#ee936c 0%,transparent 55%),radial-gradient(ellipse at 12% 90%,#a65bc7 0%,transparent 65%),#34305e;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.hero.h1{background:radial-gradient(ellipse at 95% 0%,#ed976c,transparent 58%),radial-gradient(ellipse at 5% 95%,#a65bc7,transparent 65%),#30244e}
+.hero.h1{background:radial-gradient(ellipse at 95% 0%,#f08fae,transparent 58%),radial-gradient(ellipse at 5% 95%,#3f5bd6,transparent 66%),#1b2147}
 .hero.h2{background:radial-gradient(ellipse at 92% 8%,#7fd6c2,transparent 56%),radial-gradient(ellipse at 8% 92%,#5b6fd6,transparent 66%),#1f2d4f}
 .hero.holding{transform:scale(.982)}
 .hero small{color:#fff}
@@ -124,6 +124,18 @@ body:not(.light) .statusbar .active{color:#20182e}
 .catSub{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#15151d;
   background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 0 0 2px var(--bg)}
 .catSub svg{width:11px;height:11px}
+.catIcon.big{width:54px;height:54px;border-radius:17px}
+.catIcon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.catIcon img.in{opacity:1}
+.catWrap:has(img.in) .catIcon svg{opacity:0}
+.catBadge{display:none}
+.catWrap:has(img.in) .catBadge{display:grid}
+.catWrap:has(img.in) .catSub:not(.catBadge){right:auto;left:-5px}
+.banner{position:relative;margin:-4px -4px 14px;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:var(--panel)}
+.banner img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.banner img.in{opacity:1}
+.banner figcaption{position:absolute;right:8px;bottom:6px;font-size:10px}
+.banner figcaption a{color:#fff;background:#0007;padding:3px 8px;border-radius:99px;text-decoration:none;backdrop-filter:blur(6px)}
 .sheet{padding:16px;border-radius:20px;background:var(--panel);margin:10px 0}
 .meta{display:flex;gap:12px;align-items:center;margin:15px 0}
 .meta b{display:block}
@@ -174,7 +186,7 @@ dialog .sheet .meta:first-child{border-top:0}
 </head>
 <body>
 <header>
-  <div class="row spread"><small>TRAVEL BOOK / V1.6</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
+  <div class="row spread"><small>TRAVEL BOOK / V1.7</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
   <div class="row spread titlebar"><h1 id="title" role="button" tabindex="0" data-a="nav" data-v="Voyages">Mes voyages</h1><button id="stay" data-a="stay" hidden>Infos du séjour</button></div>
 </header>
 <main><div id="view"></div></main>
@@ -187,13 +199,13 @@ dialog .sheet .meta:first-child{border-top:0}
 <script>
 'use strict';
 /* ==========================================================================
-   Travel Book V1.6
+   Travel Book V1.7
    - Les données (voyages, lieux, hôtels, vols) vivent uniquement sur l'appareil
      (localStorage, clé travelbook-v1) et dans les sauvegardes JSON. Rien de
      personnel n'est écrit dans ce fichier.
    ========================================================================== */
 
-const VERSION='V1.6', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
+const VERSION='V1.7', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
 const SLOTS=['Matin','Après-midi','Soir','Libre'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -308,8 +320,9 @@ function dist(p){if(!position)return Infinity;const r=Math.PI/180,a=Math.sin((p.
 const inKorea=p=>p.lat>33&&p.lat<39&&p.lon>124&&p.lon<132;
 const tripKorea=t=>{const a=t.places;return a.length>0&&a.filter(inKorea).length>a.length/2};
 function links(p){
-  if(inKorea(p))return `<a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.name+' '+(trip()?.name||''))}">NAVER ${ico('ext',14)}</a>`;
-  return `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}">Google Maps ${ico('ext',14)}</a>`;
+  const g=`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}">Google Maps ${ico('ext',14)}</a>`;
+  if(!inKorea(p))return g;
+  return `<a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(p.name+' '+(trip()?.name||''))}">NAVER ${ico('ext',14)}</a> · ${g}`;
 }
 
 /* ---------- Filtres ---------- */
@@ -341,7 +354,8 @@ for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,e=>{i
 function item(p){
   const c=catOf(p.category);
   const sub=p.category2?`<span class="catSub" style="${catVars(p.category2)}">${ico(catOf(p.category2).i,11)}</span>`:'';
-  return `<article class="item ${p.done?'done':''}"><div class="catWrap"><div class="catIcon" style="${catVars(p.category)}">${ico(c.i)}</div>${sub}</div>
+  const ph=photoOf(p),badge=p.wiki?`<span class="catSub catBadge" style="${catVars(p.category)}">${ico(c.i,11)}</span>`:'';
+  return `<article class="item ${p.done?'done':''}"><div class="catWrap"><div class="catIcon${p.wiki?' big':''}" ${p.wiki?`data-wiki="${esc(p.wiki)}"`:''} style="${catVars(p.category)}">${ph?imgTag(ph.s):''}${ico(c.i)}</div>${badge}${sub}</div>
   <div class="info" role="button" tabindex="0" data-a="detail" data-id="${esc(p.id)}"><h3>${esc(p.name)}${p.must?` <span class="star" aria-label="Incontournable">${ico('star',14)}</span>`:''}</h3><small>${esc(description(p))}</small><small class="zone">${esc(p.zone||'')}${position&&dist(p)<100?' · '+dist(p).toFixed(1)+' km':''}</small></div>
   <button class="check" data-a="done" data-id="${esc(p.id)}" aria-label="${p.done?'Annuler la visite':'Marquer visité'}">${ico(p.done?'check':'circle')}</button></article>`;
 }
@@ -351,6 +365,38 @@ function toggleDone(id){
   const p=trip()?.places.find(x=>x.id===id);if(!p)return;
   p.done=!p.done;save();
   if(tab==='Carte'){updateList()}else{const y=scrollY;render();scrollTo(0,y)}
+}
+
+/* ---------- Photos (Wikipédia / Wikimedia Commons, chargées à la demande) ---------- */
+const PH='tb-photos';let photoCache={};try{photoCache=JSON.parse(store.get(PH)||'{}')}catch{}
+const photoOf=p=>{const e=p.wiki&&photoCache[p.wiki];return e&&e.s?e:null};
+const bigThumb=s=>s.replace(/\/\d+px-/,'/960px-');
+const imgTag=(src,cls='')=>`<img class="${cls}" src="${esc(src)}" crossorigin="anonymous" alt="" decoding="async" onload="this.classList.add('in')" onerror="this.remove()">`;
+function patchPhotos(){
+  document.querySelectorAll('.catIcon[data-wiki]').forEach(el=>{if(el.querySelector('img'))return;const e=photoCache[el.dataset.wiki];if(e&&e.s)el.insertAdjacentHTML('afterbegin',imgTag(e.s))});
+}
+async function fetchPhoto(w){
+  const m=/^([a-z]{2,3}):(.+)$/.exec(w),lang=m?m[1]:'en',title=m?m[2]:w;
+  try{
+    const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`,{headers:{Accept:'application/json'}});
+    if(r.status===404){photoCache[w]={n:1,t:Date.now()};return}
+    if(!r.ok)return;
+    const d=await r.json(),s=d.thumbnail?.source;
+    photoCache[w]=s?{s,u:d.content_urls?.desktop?.page||'',t:Date.now()}:{n:1,t:Date.now()};
+  }catch{}
+}
+let warming=false;
+async function warmPhotos(){
+  if(warming||!navigator.onLine)return;const t=trip();if(!t)return;
+  const ttl=e=>e&&(e.s?30:7)*864e5>Date.now()-e.t;
+  const todo=[...new Set(t.places.map(p=>p.wiki).filter(w=>w&&!ttl(photoCache[w])))];
+  if(!todo.length)return;warming=true;
+  try{
+    for(let i=0;i<todo.length;i+=4){
+      await Promise.all(todo.slice(i,i+4).map(fetchPhoto));
+      store.set(PH,JSON.stringify(photoCache));patchPhotos();
+    }
+  }finally{warming=false}
 }
 
 /* ---------- Carte (Leaflet) ---------- */
@@ -468,13 +514,14 @@ function go(t){
   }
   tab=t;render();scrollTo(0,0);
 }
-function activate(id){db.active=id;day=filter=cat='all';q='';near=false;programDay=null;save();go('Programme')}
+function activate(id){db.active=id;day=filter=cat='all';q='';near=false;programDay=null;save();go('Programme');warmPhotos()}
 
 /* ---------- Fiches ---------- */
 function detail(id){
   const p=trip()?.places.find(x=>x.id===id);if(!p)return;
   const cats=[p.category,p.category2].filter(Boolean);
-  sheet(`<h2>${esc(p.name)}</h2>
+  const ph=photoOf(p);
+  sheet(`${ph?`<figure class="banner">${imgTag(bigThumb(ph.s))}${ph.u?`<figcaption><a target="_blank" rel="noopener" href="${esc(ph.u)}">Photo : Wikipédia / Wikimedia Commons</a></figcaption>`:''}</figure>`:''}<h2>${esc(p.name)}</h2>
   <p class="muted catline">${cats.map(c=>`<span style="display:inline-flex;align-items:center;gap:5px">${ico(catOf(c).i,15)} ${esc(c)}</span>`).join(' · ')}${p.zone?' · '+esc(p.zone):''}${p.must?` · <span class="star">${ico('star',13)}</span> À ne pas manquer`:''}</p>
   <p>${esc(description(p))}</p>${p.note?`<p>${esc(p.note)}</p>`:''}
   <p class="mono muted">${p.day?esc(fmt(p.day)):'Libre'} · ${esc(p.slot||'Libre')}</p><p>${links(p)}</p>
@@ -576,7 +623,8 @@ function mergeData(cur,inc){
     for(const p of t.places){
       const m=old.places.find(x=>x.id===p.id||(x.name.trim().toLowerCase()===p.name.trim().toLowerCase()&&Math.abs(x.lat-p.lat)<.001&&Math.abs(x.lon-p.lon)<.001));
       if(!m){old.places.push(p);added++;continue}
-      for(const k of ['description','category2','zone','note'])if(p[k]&&!m[k]){m[k]=p[k];completed++}
+      if((!m.category||m.category==='Autre')&&p.category&&p.category!=='Autre'){m.category=p.category;completed++}
+      for(const k of ['description','category2','zone','note','wiki'])if(p[k]&&!m[k]){m[k]=p[k];completed++}
     }
   }
   return{added,completed};
@@ -687,7 +735,7 @@ for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{
 /* ---------- Démarrage ---------- */
 $('#theme').innerHTML=ico('theme',18);
 if(store.get('tb-theme')==='light')setTheme(true);
-render();
+render();warmPhotos();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body>
