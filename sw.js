@@ -1,4 +1,4 @@
-const C='travel-book-v15';
+const C='travel-book-v16';
 const CORE=['./','./index.html','./manifest.json','./icon.png','./icon-192.png','./grain.png'];
 const EXT_PRE=['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 const EXT=/^https:\/\/(unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;

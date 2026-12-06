@@ -169,11 +169,12 @@ dialog .sheet .meta:first-child{border-top:0}
 .backup.warn small{color:var(--star)}
 
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.osmdark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.45)}
 </style>
 </head>
 <body>
 <header>
-  <div class="row spread"><small>TRAVEL BOOK / V1.5</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
+  <div class="row spread"><small>TRAVEL BOOK / V1.6</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
   <div class="row spread titlebar"><h1 id="title" role="button" tabindex="0" data-a="nav" data-v="Voyages">Mes voyages</h1><button id="stay" data-a="stay" hidden>Infos du séjour</button></div>
 </header>
 <main><div id="view"></div></main>
@@ -186,13 +187,13 @@ dialog .sheet .meta:first-child{border-top:0}
 <script>
 'use strict';
 /* ==========================================================================
-   Travel Book V1.5
+   Travel Book V1.6
    - Les données (voyages, lieux, hôtels, vols) vivent uniquement sur l'appareil
      (localStorage, clé travelbook-v1) et dans les sauvegardes JSON. Rien de
      personnel n'est écrit dans ce fichier.
    ========================================================================== */
 
-const VERSION='V1.5', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
+const VERSION='V1.6', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
 const SLOTS=['Matin','Après-midi','Soir','Libre'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -353,7 +354,14 @@ function toggleDone(id){
 }
 
 /* ---------- Carte (Leaflet) ---------- */
-const tileUrl=()=>`https://basemaps.cartocdn.com/${document.body.classList.contains('light')?'light_all':'dark_all'}/{z}/{x}/{y}{r}.png`;
+/* CARTO exige désormais une clé gratuite. Sans clé : tuiles OpenStreetMap (assombries par un filtre en mode sombre). */
+const cartoKey=()=>(store.get('tb-cartokey')||'').trim();
+const tileUrl=()=>cartoKey()?`https://basemaps.cartocdn.com/rastertiles/${document.body.classList.contains('light')?'light_all':'dark_all'}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoKey())}`:'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const tileAttr=()=>cartoKey()?'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © CARTO':'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+function setCartoKey(){
+  const k=prompt('Clé CARTO gratuite (laisse vide pour utiliser OpenStreetMap) :',cartoKey());
+  if(k===null)return;store.set('tb-cartokey',k.trim());dlg.close();toast(k.trim()?'Clé enregistrée':'Clé retirée');if(tab==='Carte')render();
+}
 function center(t){const a=t.places;if(!a.length)return[[20,0],2];return[[a.reduce((s,p)=>s+p.lat,0)/a.length,a.reduce((s,p)=>s+p.lon,0)/a.length],11]}
 function drawMarkers(){
   if(!map)return;if(markers)markers.remove();markers=L.layerGroup().addTo(map);
@@ -446,7 +454,8 @@ function render(){
   if(window.L){
     map=L.map('map');const a=visible(),c=center(t);
     if(a.length)map.fitBounds(a.map(p=>[p.lat,p.lon]),{padding:[25,25],maxZoom:15});else map.setView(c[0],c[1]);
-    L.tileLayer(tileUrl(),{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © CARTO'}).addTo(map);
+    $('#map').classList.toggle('osmdark',!cartoKey()&&!document.body.classList.contains('light'));
+    L.tileLayer(tileUrl(),{maxZoom:19,attribution:tileAttr()}).addTo(map);
   }else $('#notice').textContent='Carte indisponible hors connexion. La liste reste accessible.';
   updateList();
 }
@@ -604,6 +613,7 @@ function settings(){
   <button class="wide" data-a="pick-merge">Ajouter / compléter un voyage ${ico('ext',18)}</button>
   <button class="wide" data-a="pick-restore">Restaurer une sauvegarde ${ico('ext',18)}</button>
   <button class="wide" data-a="theme">Changer de thème ${ico('theme',18)}</button>
+  <button class="wide" data-a="cartokey"><span>Clé de carte CARTO (facultatif)<br><small>${cartoKey()?'Clé active':'OpenStreetMap utilisé'}</small></span></button>
   ${s?.data?`<button class="wide" data-a="undo"><span>Revenir à l’état précédent<br><small>${esc(s.reason||'')} · ${new Date(s.at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span></button>`:''}
   <p class="mono muted">Travel Book ${VERSION}</p>`);
 }
@@ -616,6 +626,7 @@ function toggleTheme(){setTheme(!document.body.classList.contains('light'));if(t
 const A={
   nav:el=>go(el.dataset.v),
   theme:()=>toggleTheme(),
+  cartokey:()=>setCartoKey(),
   stay:()=>stayInfo(),
   close:()=>dlg.close(),
   settings:()=>settings(),
