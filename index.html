@@ -68,6 +68,11 @@ details summary{cursor:pointer;color:var(--muted);font-family:var(--mono);font-s
 .smallcontrol{padding:8px!important;width:40px;min-height:40px!important;display:grid;place-items:center}
 
 /* ========== Navigation capsule ========== */
+.fab{position:fixed;z-index:900;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);border:0;box-shadow:0 8px 24px #0007}
+.fab[hidden]{display:none}
+.fab svg{color:var(--on-accent)}
+.res{display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px}
+.res small{display:block;color:var(--muted)}
 nav{position:fixed;z-index:1000;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94%,440px);display:flex;justify-content:center;padding:6px;border:1px solid var(--glass-line);border-radius:40px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:inset 0 1px 1px #ffffff22,0 8px 24px var(--shadow)}
 nav button{flex:1;max-width:210px;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:10px 12px;background:none;color:var(--muted);font-size:12px}
 nav button.active{flex:2;background:var(--fg);color:var(--bg)}
@@ -194,10 +199,11 @@ dialog .sheet .meta:first-child{border-top:0}
 </head>
 <body>
 <header>
-  <div class="row spread"><small>TRAVEL BOOK / V1.8</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
+  <div class="row spread"><small>TRAVEL BOOK / V1.9</small><button id="theme" data-a="theme" class="smallcontrol" aria-label="Changer de thème"></button></div>
   <div class="row spread titlebar"><h1 id="title" role="button" tabindex="0" data-a="nav" data-v="Voyages">Mes voyages</h1><button id="stay" data-a="stay" hidden>Infos du séjour</button></div>
 </header>
 <main><div id="view"></div></main>
+<button id="fab" class="fab" data-a="add" aria-label="Ajouter une adresse" hidden></button>
 <nav id="nav" aria-label="Navigation principale"></nav>
 <dialog id="edit"></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -207,13 +213,13 @@ dialog .sheet .meta:first-child{border-top:0}
 <script>
 'use strict';
 /* ==========================================================================
-   Travel Book V1.8
+   Travel Book V1.9
    - Les données (voyages, lieux, hôtels, vols) vivent uniquement sur l'appareil
      (localStorage, clé travelbook-v1) et dans les sauvegardes JSON. Rien de
      personnel n'est écrit dans ce fichier.
    ========================================================================== */
 
-const VERSION='V1.8', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
+const VERSION='V1.9', KEY='travelbook-v1', PREV='travelbook-v1-prev', CORRUPT='travelbook-v1-corrupt', BKP='tb-lastbackup';
 const SLOTS=['Matin','Après-midi','Soir','Libre'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -276,6 +282,7 @@ const P={
   search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   close:'<path d="M6 6l12 12M18 6 6 18"/>',
   star:'<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3-5.6-3-5.6 3 1.2-6.3L3 9.6l6.3-.8z" fill="currentColor"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
   theme:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
   down:'<path d="M7 7l10 10M17 8v9H8"/>'
 };
@@ -522,6 +529,7 @@ function render(){
   const t=trip();if(!t)tab='Voyages';
   $('#title').innerHTML=(tab==='Voyages'||!t)?'travel book':esc(t.name)+ico('down',20);
   $('#stay').hidden=!t;
+  $('#fab').hidden=!(t&&(tab==='Programme'||tab==='Carte'));$('#fab').innerHTML=ico('plus',26);
   $('#nav').innerHTML=[['Carte','map'],['Programme','calendar'],['Voyages','book']].map(([v,i])=>`<button aria-label="${v}" ${tab===v?'aria-current="page"':''} class="${tab===v?'active':''}" data-a="nav" data-v="${v}">${ico(i)}<span>${v}</span></button>`).join('');
   const v=$('#view');
 
@@ -585,6 +593,89 @@ function detail(id){
   <p class="mono muted">${p.day?esc(fmt(p.day)):'Libre'} · ${esc(p.slot||'Libre')}</p><p>${links(p)}</p>
   <div class="row"><button class="primary" data-a="done-close" data-id="${esc(p.id)}">${p.done?'Annuler la visite':'Marquer visité'}</button><button data-a="edit" data-id="${esc(p.id)}">Modifier</button></div>`);
 }
+/* ---------- Ajouter une adresse (recherche OpenStreetMap / lien Google Maps) ---------- */
+let found=[];
+function parseMapsLink(q){
+  if(/^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/.test(q)){const m=q.split(',').map(x=>parseFloat(x));return{name:'',lat:m[0],lon:m[1]}}
+  if(!/^https?:\/\//i.test(q))return null;
+  if(/(goo\.gl|g\.co)\//i.test(q))return{short:true};
+  if(!/google\.[a-z.]+\/maps|maps\.google/i.test(q))return null;
+  const m=/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(q)||/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(q)||/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/.exec(q);
+  if(!m)return null;
+  let name='';const n=/\/place\/([^/@?]+)/.exec(q);if(n){try{name=decodeURIComponent(n[1].replace(/\+/g,' '))}catch{}}
+  return{name,lat:+m[1],lon:+m[2]};
+}
+function guessCat(r){
+  const c=r.category||r.class||'',y=r.type||'';
+  if(y==='cafe'||y==='bakery'||y==='tea'||y==='coffee_shop'||y==='pastry')return 'Café';
+  if(['restaurant','fast_food','food_court','ramen'].includes(y))return 'Restaurant';
+  if(['bar','pub','nightclub','biergarten'].includes(y))return 'Bar';
+  if(y==='marketplace')return 'Marché';
+  if(y==='viewpoint')return 'Point de vue';
+  if(['hotel','hostel','guest_house','motel','apartment','ryokan'].includes(y))return 'Hébergement';
+  if(['spa','public_bath','onsen','sauna'].includes(y)||c==='leisure'&&['spa','sauna'].includes(y))return 'Bien-être';
+  if(c==='shop')return 'Shopping';
+  if(c==='tourism'&&['museum','gallery','artwork','attraction','theme_park','zoo','aquarium'].includes(y))return 'Culture';
+  if(c==='historic'||y==='place_of_worship'||y==='theatre'||y==='arts_centre'||y==='library')return 'Culture';
+  if(c==='leisure'&&['park','garden','nature_reserve','playground'].includes(y)||c==='natural'||c==='waterway')return 'Nature';
+  if(c==='building'||c==='man_made')return 'Architecture';
+  if(c==='place'||c==='boundary')return 'Quartier';
+  return 'Balade';
+}
+function addPlace(){
+  if(!trip())return toast('Ouvre d’abord un voyage.');
+  sheet(`<h2>Ajouter une adresse</h2><p class="muted">Un nom, une adresse ou un lien Google Maps.</p>
+  <form id="addsearch" class="row"><input id="addq" type="search" placeholder="ex. Kaikaya Shibuya" autocomplete="off" enterkeyhint="search" required><button class="primary">Chercher</button></form><div id="addres"></div>`);
+  $('#addsearch').onsubmit=e=>{e.preventDefault();searchPlace($('#addq').value.trim())};
+}
+async function searchPlace(q){
+  const out=$('#addres');if(!q)return;
+  const g=parseMapsLink(q);
+  if(g?.short){out.innerHTML='<p class="empty">Ce lien raccourci ne peut pas être lu. Ouvre-le dans Google Maps, puis copie le nom du lieu ici (ou le lien complet).</p>';return}
+  if(g){return pickPlace({name:g.name,lat:g.lat,lon:g.lon,address:{},extratags:{}})}
+  if(!navigator.onLine){out.innerHTML='<p class="empty">Recherche impossible hors connexion.</p>';return}
+  out.innerHTML='<p class="muted">Recherche…</p>';
+  const t=trip();let vb='';
+  if(t.places.length){const [[la,lo]]=center(t);vb=`&viewbox=${lo-2},${la+2},${lo+2},${la-2}`}
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=6&accept-language=fr${vb}&q=${encodeURIComponent(q)}`);
+    if(!r.ok)throw Error();found=await r.json();
+  }catch{out.innerHTML='<p class="empty">Recherche indisponible pour le moment. Réessaie, ou colle un lien Google Maps.</p>';return}
+  out.innerHTML=found.length?found.map((x,i)=>`<button class="res" data-a="pick-place" data-i="${i}"><b>${esc(x.name||x.display_name.split(',')[0])}</b><small>${esc(x.display_name)}</small></button>`).join(''):'<p class="empty">Aucun résultat. Essaie avec le nom du quartier ou colle un lien Google Maps.</p>';
+}
+function pickPlace(r){
+  const t=trip(),cat0=guessCat(r),a=r.address||{};
+  const name=(r.name||(r.display_name||'').split(',')[0]||'').trim();
+  const zone=a.suburb||a.neighbourhood||a.quarter||a.city_district||a.city||a.town||'';
+  const dup=t.places.find(p=>Math.abs(p.lat-r.lat)<.0003&&Math.abs(p.lon-r.lon)<.0003&&(!name||p.name.trim().toLowerCase()===name.toLowerCase()));
+  if(dup){dlg.close();toast('Cette adresse est déjà dans ta liste.');return detail(dup.id)}
+  const d0=tab==='Programme'&&programDay&&programDay!=='none'?programDay:'';
+  sheet(`<h2>${esc(name||'Nouvelle adresse')}</h2><p class="muted">${esc(r.display_name||`${(+r.lat).toFixed(5)}, ${(+r.lon).toFixed(5)}`)}</p>
+  <form id="addform">
+  <label>Nom<input name="name" value="${esc(name)}" required></label>
+  <label>Catégorie<select name="category">${Object.keys(CAT).map(c=>`<option ${c===cat0?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+  <label>Journée<select name="day"><option value="">Libre (Bonus)</option>${days(t).map(d=>`<option value="${d}" ${d===d0?'selected':''}>${esc(fmt(d))}${t.labels?.[d]?' · '+esc(t.labels[d]):''}</option>`).join('')}</select></label>
+  <label>Moment<select name="slot">${SLOTS.map(s=>`<option>${s}</option>`).join('')}</select></label>
+  <label>Quartier<input name="zone" value="${esc(zone)}"></label>
+  <label class="row" style="gap:10px"><input type="checkbox" name="must" style="min-height:0;width:22px;height:22px"> À ne pas manquer</label>
+  <button class="primary">Ajouter au voyage</button></form>`);
+  $('#addform').onsubmit=e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+    const p={id:uid(),name:f.name.trim(),lat:+(+r.lat).toFixed(6),lon:+(+r.lon).toFixed(6),category:f.category,day:f.day,zone:f.zone.trim(),slot:f.slot,must:!!f.must,done:false};
+    const w=r.extratags?.wikipedia;if(w&&/^[a-z]{2,3}:.+/.test(w))p.wiki=w;
+    snapshot('Ajout d’une adresse');t.places.push(p);
+    if(!save())return toast('Enregistrement impossible : stockage plein.');
+    if(p.day&&tab==='Programme')programDay=p.day;else if(!p.day&&tab==='Programme')programDay='none';
+    dlg.close();render();warmPhotos();
+    toast(`« ${p.name} » ajouté`,{label:'Annuler',fn:undoLast});
+  };
+}
+function deletePlace(id){
+  const t=trip(),p=t?.places.find(x=>x.id===id);if(!p)return;
+  if(!confirm(`Supprimer « ${p.name} » de ce voyage ?`))return;
+  snapshot('Suppression d’une adresse');t.places=t.places.filter(x=>x.id!==id);save();dlg.close();render();
+  toast('Adresse supprimée',{label:'Annuler',fn:undoLast});
+}
 function editPlace(id){
   const t=trip(),p=t?.places.find(x=>x.id===id);if(!p)return;
   const dl=`<datalist id="cats">${Object.keys(CAT).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
@@ -595,7 +686,7 @@ function editPlace(id){
   <label>Deuxième catégorie (facultatif)<input name="category2" list="cats" value="${esc(p.category2||'')}"></label>${dl}
   <label>Quartier<input name="zone" value="${esc(p.zone||'')}"></label>
   <label>Note personnelle<textarea name="note">${esc(p.note||'')}</textarea></label>
-  <button class="primary">Enregistrer</button></form>`);
+  <button class="primary">Enregistrer</button><button type="button" data-a="del-place" data-id="${esc(p.id)}" style="margin-top:10px;width:100%;color:#ff8a80">Supprimer cette adresse</button></form>`);
   $('#placeform').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(!f.category2.trim())delete p.category2;else p.category2=f.category2.trim();
     p.day=f.day;p.slot=f.slot;p.category=f.category.trim()||p.category;p.zone=f.zone;if(f.note.trim())p.note=f.note.trim();else delete p.note;
     save();dlg.close();render()};
@@ -744,6 +835,9 @@ const A={
   'copy-hotel':el=>copyHotel(el.dataset.id),
   detail:el=>detail(el.dataset.id),
   edit:el=>editPlace(el.dataset.id),
+  add:()=>addPlace(),
+  'pick-place':el=>pickPlace(found[+el.dataset.i]),
+  'del-place':el=>deletePlace(el.dataset.id),
   done:el=>toggleDone(el.dataset.id),
   'done-close':el=>{dlg.close();toggleDone(el.dataset.id)},
   day:el=>{day=el.dataset.d;render()},
